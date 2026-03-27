@@ -1,5 +1,19 @@
 # CHANGELOG.md
 
+## 2026-03-27
+
+### Dense retrieval v1
+
+* Se agrego `src/retrieval/dense.py` para consultar Qdrant usando embeddings `BGE-M3`.
+* Se extendio la CLI con `query dense`, `eval dense` y `eval dense-beir`.
+* Se ajusto la indexacion dense para guardar `external_id`, `paper_id`, `source_path` y `source_locator` en el payload de Qdrant.
+* Se unifico la evaluacion offline para poder medir sparse y dense con el mismo esquema.
+* Se agrego un adaptador BEIR para dense retrieval sobre Qdrant.
+
+### README inicial
+
+* Se agrego `README.md` con una introduccion digerible del proyecto, setup rapido, comandos principales y limitaciones actuales.
+
 ## 2026-03-26
 
 ### CLI inicial del proyecto
