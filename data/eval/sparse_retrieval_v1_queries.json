@@ -1,0 +1,45 @@
+{
+  "schema_name": "SparseRetrievalEvaluationQueries",
+  "version": "0.1.0",
+  "queries": [
+    {
+      "query_id": "q1",
+      "query": "fructose glucose mixed sugars oxidation during exercise",
+      "relevant_ids": [
+        "claim::1c1f9f2a227bbd41b0a6ef1db6b41c2691774164__doi-10.1186-1743-7075-9-89::2"
+      ]
+    },
+    {
+      "query_id": "q2",
+      "query": "mediterranean diet lower risk metabolic syndrome",
+      "relevant_ids": [
+        "claim::55186589ccece02c3cb7e98cbb251c46925ebe76__doi-10.3390-nu12102983::0",
+        "section::55186589ccece02c3cb7e98cbb251c46925ebe76::1"
+      ]
+    },
+    {
+      "query_id": "q3",
+      "query": "dash diet hypertension blood pressure reduction",
+      "relevant_ids": [
+        "claim::55186589ccece02c3cb7e98cbb251c46925ebe76__doi-10.3390-nu12102983::3",
+        "section::55186589ccece02c3cb7e98cbb251c46925ebe76::2"
+      ]
+    },
+    {
+      "query_id": "q4",
+      "query": "sleep extension reduced energy intake overweight adults trial",
+      "relevant_ids": [
+        "claim::3cf2f082f3edb72438f84042801bfb7f1989cba8__doi-10.1001-jamainternmed.2021.8098::0",
+        "claim::3cf2f082f3edb72438f84042801bfb7f1989cba8__doi-10.1001-jamainternmed.2021.8098::1",
+        "claim::3cf2f082f3edb72438f84042801bfb7f1989cba8__doi-10.1001-jamainternmed.2021.8098::5"
+      ]
+    },
+    {
+      "query_id": "q5",
+      "query": "severe mental illness higher sodium intake controls",
+      "relevant_ids": [
+        "claim::07998f36868fae0cba82f55f36114d3c5b8765f2__doi-10.1192-bjp.2019.20::1"
+      ]
+    }
+  ]
+}

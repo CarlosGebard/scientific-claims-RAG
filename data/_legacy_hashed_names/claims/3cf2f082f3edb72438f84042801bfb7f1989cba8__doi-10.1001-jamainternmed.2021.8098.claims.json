@@ -1,0 +1,140 @@
+[
+  {
+    "claim_text": "In adults with overweight randomized in this trial, a 2-week sleep extension intervention resulted in a statistically significant decrease in daily energy intake compared with continued habitual sleep (between-group difference -270.4 kcal/d).",
+    "claim_type": "empirical",
+    "support_section": "mixed",
+    "population": "Adult men and women aged 21 to 40 years with a BMI between 25.0 and 29.9 and a mean habitual sleep duration of less than 6.5 hours per night",
+    "condition": "overweight",
+    "intervention_or_exposure": "2-week sleep extension intervention (individualized sleep hygiene counseling aiming to extend bedtime to 8.5 hours)",
+    "comparator": "2-week continued habitual sleep (control)",
+    "outcome": "daily energy intake",
+    "direction": "decrease",
+    "effect_size": "-270.4 kcal/d; 95% CI, -393.4 to -147.4 kcal/d; P < .001",
+    "dose": "aim to extend bedtime to 8.5 hours",
+    "duration": "2 weeks (intervention period)",
+    "study_design": "single-center, parallel-group randomized clinical trial",
+    "sample_size": "80 randomized; 75 with complete energy intake data",
+    "statistics": {
+      "p_value": "P < .001",
+      "confidence_interval": "95% CI, -393.4 to -147.4 kcal/d",
+      "other": null
+    },
+    "evidence_span": "Energy intake was statistically significantly decreased in the sleep extension group compared with the control group (-270.4 kcal/d; 95% CI, -393.4 to -147.4 kcal/d; P < .001).",
+    "confidence": 0.95
+  },
+  {
+    "claim_text": "Each 1-hour increase in sleep duration was associated with an approximate 162 kcal/d decrease in energy intake.",
+    "claim_type": "empirical",
+    "support_section": "mixed",
+    "population": "Adult men and women aged 21 to 40 years with a BMI between 25.0 and 29.9 and a mean habitual sleep duration of less than 6.5 hours per night",
+    "condition": "overweight",
+    "intervention_or_exposure": "change in sleep duration",
+    "comparator": null,
+    "outcome": "change in energy intake",
+    "direction": "decrease",
+    "effect_size": "-162.3 kcal/d per 1-hour increase in sleep duration; 95% CI, -246.8 to -77.7 kcal/d; P < .001",
+    "dose": null,
+    "duration": "2-week intervention period (change measured from baseline)",
+    "study_design": "single-center, parallel-group randomized clinical trial",
+    "sample_size": "80 randomized; 75 with complete energy intake data",
+    "statistics": {
+      "p_value": "P < .001",
+      "confidence_interval": "95% CI, -246.8 to -77.7 kcal/d",
+      "other": "r = -0.41; 95% CI, -0.59 to -0.20"
+    },
+    "evidence_span": "Each 1-hour increase in sleep duration was associated with a decrease in energy intake of approximately 162 kcal/d (-162.3 kcal/d; 95% CI, -246.8 to -77.7 kcal/d; P < .001).",
+    "confidence": 0.95
+  },
+  {
+    "claim_text": "No statistically significant treatment effect was found in total energy expenditure or other measures of energy expenditure between the sleep extension and control groups.",
+    "claim_type": "empirical",
+    "support_section": "mixed",
+    "population": "Adult men and women aged 21 to 40 years with a BMI between 25.0 and 29.9 and a mean habitual sleep duration of less than 6.5 hours per night",
+    "condition": "overweight",
+    "intervention_or_exposure": "2-week sleep extension intervention",
+    "comparator": "2-week continued habitual sleep (control)",
+    "outcome": "total energy expenditure and other measures of energy expenditure",
+    "direction": "no_effect",
+    "effect_size": null,
+    "dose": "aim to extend bedtime to 8.5 hours",
+    "duration": "2 weeks (intervention period)",
+    "study_design": "single-center, parallel-group randomized clinical trial",
+    "sample_size": "80 randomized; 75 with complete energy intake data",
+    "statistics": {
+      "p_value": null,
+      "confidence_interval": null,
+      "other": null
+    },
+    "evidence_span": "No statistically significant treatment effect was found in total energy expenditure or other measures of energy expenditure (Table 2).",
+    "confidence": 0.95
+  },
+  {
+    "claim_text": "Participants in the sleep extension group had a statistically significant reduction in body weight compared with those in the control group (-0.87 kg).",
+    "claim_type": "empirical",
+    "support_section": "mixed",
+    "population": "Adult men and women aged 21 to 40 years with a BMI between 25.0 and 29.9 and a mean habitual sleep duration of less than 6.5 hours per night",
+    "condition": "overweight",
+    "intervention_or_exposure": "2-week sleep extension intervention",
+    "comparator": "2-week continued habitual sleep (control)",
+    "outcome": "body weight",
+    "direction": "decrease",
+    "effect_size": "-0.87 kg; 95% CI, -1.39 to -0.35kg; P = .001",
+    "dose": "aim to extend bedtime to 8.5 hours",
+    "duration": "2 weeks (intervention period)",
+    "study_design": "single-center, parallel-group randomized clinical trial",
+    "sample_size": "80 randomized; 75 with complete energy intake data",
+    "statistics": {
+      "p_value": "P = .001",
+      "confidence_interval": "95% CI, -1.39 to -0.35kg",
+      "other": null
+    },
+    "evidence_span": "Participants in the sleep extension group had a statistically significant reduction in weight compared with those in the control group (-0.87 kg; 95% CI, -1.39 to -0.35kg; P = .001).",
+    "confidence": 0.95
+  },
+  {
+    "claim_text": "The control group had a significant increase in energy intake from baseline of 114.9 kcal/d.",
+    "claim_type": "empirical",
+    "support_section": "mixed",
+    "population": "Adult men and women aged 21 to 40 years with a BMI between 25.0 and 29.9 and a mean habitual sleep duration of less than 6.5 hours per night",
+    "condition": "overweight",
+    "intervention_or_exposure": "continued habitual sleep (control group)",
+    "comparator": "baseline (within-group change)",
+    "outcome": "daily energy intake",
+    "direction": "increase",
+    "effect_size": "114.9 kcal/d; 95% CI, 29.6 to 200.2 kcal/d",
+    "dose": null,
+    "duration": "2-week intervention period (change from baseline)",
+    "study_design": "single-center, parallel-group randomized clinical trial",
+    "sample_size": "80 randomized; 75 with complete energy intake data",
+    "statistics": {
+      "p_value": null,
+      "confidence_interval": "95% CI, 29.6 to 200.2 kcal/d",
+      "other": null
+    },
+    "evidence_span": "There was a significant increase in energy intake from baseline in the control group (114.9 kcal/d; 95% CI, 29.6 to 200.2 kcal/d) and a significant decrease in energy intake from baseline in the sleep extension group (-155.5 kcal/d; 95% CI, -244.1 to -66.9 kcal/d) ( Table2 ).",
+    "confidence": 0.9
+  },
+  {
+    "claim_text": "The sleep extension group had a significant decrease in energy intake from baseline of 155.5 kcal/d.",
+    "claim_type": "empirical",
+    "support_section": "mixed",
+    "population": "Adult men and women aged 21 to 40 years with a BMI between 25.0 and 29.9 and a mean habitual sleep duration of less than 6.5 hours per night",
+    "condition": "overweight",
+    "intervention_or_exposure": "2-week sleep extension intervention",
+    "comparator": "baseline (within-group change)",
+    "outcome": "daily energy intake",
+    "direction": "decrease",
+    "effect_size": "-155.5 kcal/d; 95% CI, -244.1 to -66.9 kcal/d",
+    "dose": "aim to extend bedtime to 8.5 hours",
+    "duration": "2-week intervention period (change from baseline)",
+    "study_design": "single-center, parallel-group randomized clinical trial",
+    "sample_size": "80 randomized; 75 with complete energy intake data",
+    "statistics": {
+      "p_value": null,
+      "confidence_interval": "95% CI, -244.1 to -66.9 kcal/d",
+      "other": null
+    },
+    "evidence_span": "There was a significant increase in energy intake from baseline in the control group (114.9 kcal/d; 95% CI, 29.6 to 200.2 kcal/d) and a significant decrease in energy intake from baseline in the sleep extension group (-155.5 kcal/d; 95% CI, -244.1 to -66.9 kcal/d) ( Table2 ).",
+    "confidence": 0.9
+  }
+]
