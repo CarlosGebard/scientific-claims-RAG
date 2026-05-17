@@ -1,0 +1,9 @@
+output_dir: data/beir/2026-05-17__claims-v1__bge-m3__eval-v1
+total_queries: 187
+single_specificity_count: 180
+multi_relevance_count: 7
+seed: 42
+split: test
+openai_model: gpt-5-mini-2025-08-07
+llm_temperature: 0.2
+llm_claim_batch_size: 30

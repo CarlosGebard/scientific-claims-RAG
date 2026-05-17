@@ -1,55 +1,45 @@
-# PLANS.md
+# Current Plan: uv CLI + Parquet Embeddings
 
 ## Goal
 
-Implementar `dense retrieval v1` usando `BAAI/bge-m3` sobre Qdrant y exponer en la CLI las opciones necesarias para indexar, consultar y correr benchmarks comparables con el baseline sparse.
+Move the project to a `uv` runtime, keep the official CLI inside `src`, load operational paths/providers from YAML, and replace local dense embedding generation with pre-embedded Parquet ingestion plus configurable query embedding providers.
 
 ## Scope
 
-* Completar el retrieval denso end-to-end sobre la colección de claims en Qdrant.
-* Reutilizar `BGE-M3` tanto para indexación como para query encoding.
-* Agregar comandos CLI para `query dense`, `eval dense` y `eval dense-beir`.
-* Mantener el formato de resultados y de IDs alineado con sparse para poder comparar métricas.
-* Actualizar runbook si cambia el flujo operativo visible.
+- Add Python package metadata and a `victus-rag` console script.
+- Add YAML app config with defaults for paths, Qdrant, Parquet contracts, and query provider mode.
+- Implement `QueryProvider`, `HTTPQueryProvider`, and `ParquetQueryProvider`.
+- Update dense indexing to ingest strict PyArrow Parquet rows into Qdrant.
+- Update dense/hybrid query and eval paths to use the configured query provider.
+- Update docs/runbook/ADR for the runtime and data contract change.
 
 ## Assumptions
 
-* La colección dense seguirá usando una sola representación vectorial por claim en esta etapa.
-* `Qdrant` seguirá siendo el backend de serving y benchmark para dense.
-* El dataset de evaluación actual sirve como baseline inicial también para dense.
-* No se implementa hybrid ni reranking en esta tarea.
+- Claim embeddings arrive in `data/claims_embedded.parquet`.
+- The canonical claim Parquet contract is `id: string`, `text: string`, `embedding: list<float32>`, and `metadata: struct`.
+- Offline query embeddings are optional and live at `data/queries_embedded.parquet` when enabled.
+- Online query embedding providers expose an HTTP endpoint returning either `{"embedding": [...]}` or OpenAI-style `{"data": [{"embedding": [...]}]}`.
 
 ## Steps
 
-1. Inspeccionar la arquitectura actual de indexing, retrieval, eval y CLI.
-   Status: completed
-2. Normalizar el payload dense en Qdrant para incluir IDs y metadatos comparables con sparse.
-   Status: pending
-3. Implementar búsqueda dense y formateo de resultados sobre Qdrant + BGE-M3.
-   Status: pending
-4. Extender evaluación offline y BEIR para dense.
-   Status: pending
-5. Extender CLI e interfaz interactiva con opciones dense orientadas a benchmark.
-   Status: pending
-6. Validar sintaxis, ayudas CLI y flujos locales que no requieran red/modelo descargado.
-   Status: pending
+1. Add `pyproject.toml` and update dependencies for `uv`.
+2. Add `config/default.yaml` and typed config loading in `src/config.py`.
+3. Add strict Parquet contract validation helpers.
+4. Add query provider strategy implementations.
+5. Replace dense indexing with Parquet-to-Qdrant ingestion.
+6. Wire dense/hybrid retrieval and BEIR eval to query providers.
+7. Update CLI defaults/help and docs.
+8. Validate with CLI help and Python compilation.
 
 ## Validation
 
-* `./.venv/bin/python cli.py --help`
-* `./.venv/bin/python cli.py query dense --help`
-* `./.venv/bin/python cli.py eval dense --help`
-* `./.venv/bin/python cli.py eval dense-beir --help`
-* `./.venv/bin/python -m compileall src`
-
-Validación operativa adicional, si el entorno tiene Qdrant activo y el modelo disponible:
-
-* `./.venv/bin/python cli.py index dense --limit 5 --recreate --local-files-only`
-* `./.venv/bin/python cli.py query dense --query "mediterranean diet lower risk metabolic syndrome" --top-k 5 --local-files-only`
-* `./.venv/bin/python cli.py eval dense --top-k 5 --local-files-only`
+- `uv run victus-rag --help`
+- `uv run victus-rag index dense --help`
+- `uv run python -m compileall src scripts`
+- Parquet schema inspection when `pyarrow` is available in the uv environment.
 
 ## Risks
 
-* Si `BAAI/bge-m3` no está cacheado localmente, los flujos dense no podrán ejecutarse sin descarga.
-* Si Qdrant no está levantado, dense query/eval fallarán aunque la CLI esté correctamente implementada.
-* Cambiar el payload dense puede requerir reindexar para tener resultados y benchmarks consistentes.
+- Existing worktree has user changes and deletions; edits must preserve them.
+- Full Qdrant ingestion validation requires a running Qdrant service.
+- Offline dense evaluation requires a real `queries_embedded.parquet`.

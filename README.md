@@ -1,81 +1,48 @@
-# scientific-claims-rag
+# victus-rag
 
-Experimental CLI for studying retrieval over a corpus of scientific claims.
+Retrieval experimentation CLI for scientific claims.
 
-The goal of this project is not to build a chatbot. It is meant to become a controlled experimentation platform for comparing retrieval strategies with solid Information Retrieval practices:
+The repository provides a CLI-first RAG retrieval lab for indexing, querying, and evaluating sparse, dense, and hybrid retrieval strategies. It does not generate answers; it focuses on retrieval behavior, metrics, and artifacts.
 
-* sparse retrieval
-* dense retrieval
-* offline benchmarking
-* BEIR-style evaluation
-* full traceability from each result back to the source data
+## Stack
 
-At the current stage, the repository supports a claim-centric sparse baseline and a dense workflow using `BGE-M3` on Qdrant.
+- Python 3.11+
+- `uv`
+- Qdrant
+- PyArrow Parquet
+- BEIR
+- YAML app config
 
-## Current status
-
-Implemented:
-
-* `index sparse`, `query sparse`, `eval sparse`
-* `index dense`, `query dense`, `eval dense`
-* local export to BEIR format
-* `eval sparse-beir` and `eval dense-beir`
-* active corpus normalized to canonical DOI-based names
-
-Not implemented yet:
-
-* hybrid retrieval
-* reranking
-* full advanced IR metrics suite
-* observability with OpenTelemetry + Phoenix
-Current Python dependencies:
-
-* `beir`
-* `FlagEmbedding`
-* `qdrant-client`
-* `torch`
-* `transformers<5`
-
-## Quick start
-
-### 1. Inspect the CLI
+## Quick Start
 
 ```bash
-./.venv/bin/python cli.py --help
+uv sync
+uv run victus-rag --help
+uv run victus-rag index sparse
+uv run victus-rag query sparse --query "mediterranean diet metabolic syndrome" --top-k 5
 ```
 
-### 2. Build and query the sparse baseline
-
-```bash
-./.venv/bin/python cli.py index sparse
-./.venv/bin/python cli.py query sparse \
-  --query "mediterranean diet lower risk metabolic syndrome" \
-  --top-k 5
-./.venv/bin/python cli.py eval sparse --top-k 5
-```
-
-### 3. Start Qdrant for dense retrieval
+Dense retrieval requires Qdrant and embedded claim vectors:
 
 ```bash
 docker compose up -d qdrant
-docker compose ps
+uv run victus-rag index qdrant --parquet-path data/claims_embedded.parquet
 ```
 
-## Useful files
+## Validation
 
-* `AGENTS.md`: project vision and implementation order
-* `info.md`: repository map and backlog summary
-* `docs/runbooks/sparse-retrieval-v1.md`: sparse workflow
-* `docs/runbooks/minimal-qdrant-bge-m3.md`: dense workflow with Qdrant
-* `docs/adr/`: technical decisions
+```bash
+uv run python -m compileall src
+uv run victus-rag --help
+uv run victus-rag index qdrant --help
+```
 
-## Real limitations
+## Documentation
 
-* The project is still experimental.
-* The dense workflow depends on being able to load `BAAI/bge-m3` correctly.
-* If the model is not already cached, the first run requires access to Hugging Face.
-* At this stage there is no answer generation layer, only retrieval and evaluation.
-
-## Reasonable next step
-
-Implement hybrid retrieval and expand the IR metrics suite so sparse vs dense comparisons can be analyzed in more depth.
+- [Spanish overview](docs/README.es.md)
+- [Setup](docs/setup.md)
+- [Architecture](docs/architecture.md)
+- [Contracts](docs/contracts.md)
+- [BEIR dataset creation](docs/beir-creation.md)
+- [Operations](docs/operations.md)
+- [Security](docs/security.md)

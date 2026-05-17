@@ -1,0 +1,42 @@
+paths:
+  data_dir: data
+  claims_dir: data/claims
+  sparse_index_path: data/indexes/sparse_retrieval_v1.json
+  eval_path: data/eval/sparse_retrieval_v1_queries.json
+  beir_dir: data/beir/claims_sparse_v1
+  artifacts_dir: artifacts
+
+qdrant:
+  url: http://localhost:6333
+  collection: claims_bge_m3
+
+dense:
+  claims_parquet_path: data/claims_embedded.parquet
+  queries_parquet_path: data/queries_embedded.parquet
+  vector_distance: cosine
+  batch_size: 256
+
+parquet_contract:
+  id_column: claim_id
+  text_column: claim_text
+  embedding_column: embedding
+  metadata_column: ""
+
+query_provider:
+  mode: LOCAL_SENTENCE_TRANSFORMERS
+  http:
+    url: http://localhost:8000/embed
+    timeout_seconds: 30
+    headers: {}
+    text_field: input
+  local:
+    model_name: BAAI/bge-m3
+    device: cpu
+    batch_size: 16
+    normalize_embeddings: true
+  parquet:
+    path: data/queries_embedded.parquet
+    id_column: id
+    text_column: text
+    embedding_column: embedding
+    metadata_column: ""

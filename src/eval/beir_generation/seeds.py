@@ -1,0 +1,23 @@
+MULTI_RELEVANCE_SEED_QUERIES = [
+    "effects of mediterranean diet on insulin resistance",
+    "impact of dietary habits on metabolic syndrome",
+    "cardiovascular risk factors in diabetes patients",
+    "dietary interventions for fatty liver disease",
+    "nutrition patterns and blood glucose control",
+    "effects of exercise and diet on obesity outcomes",
+    "omega 3 intake and cardiovascular health",
+    "high protein diets and weight management",
+    "diet quality and inflammatory biomarkers",
+    "fiber intake effects on cholesterol levels",
+    "glycemic control in type 2 diabetes patients",
+    "weight loss interventions and insulin sensitivity",
+    "sodium intake and blood pressure risk",
+    "plant based diets and cardiometabolic health",
+    "dietary fats and lipid profile changes",
+    "lifestyle interventions for metabolic risk",
+    "nutrition effects on cognitive decline",
+    "diet and microbiome related metabolic outcomes",
+    "calorie restriction and cardiometabolic markers",
+    "dietary patterns and chronic disease prevention",
+]
+

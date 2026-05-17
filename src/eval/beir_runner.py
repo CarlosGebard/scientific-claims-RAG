@@ -3,7 +3,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from src.eval.beir_adapter import CustomDenseBeirAdapter, CustomSparseBeirAdapter
+from src.config import AppConfig
+from src.eval.beir_adapter import (
+    CustomDenseBeirAdapter,
+    CustomHybridBeirAdapter,
+    CustomSparseBeirAdapter,
+)
 from src.eval.reporting import (
     build_failure_analysis_rows,
     utc_timestamp_tag,
@@ -11,6 +16,7 @@ from src.eval.reporting import (
     write_jsonl,
 )
 from src.retrieval.dense import build_dense_retriever
+from src.retrieval.hybrid import build_hybrid_retriever
 from src.retrieval.sparse import load_index
 
 
@@ -44,7 +50,7 @@ def run_beir_evaluation(
     retriever = EvaluateRetrieval(
         retriever_backend,
         k_values=k_values,
-        score_function="cos_sim" if evaluation_type == "dense-beir" else "bm25",
+        score_function="cos_sim" if evaluation_type in {"dense-beir", "hybrid-beir"} else "bm25",
     )
     results = retriever.retrieve(corpus, queries)
     ndcg, mean_average_precision, recall, precision = retriever.evaluate(
@@ -131,9 +137,7 @@ def run_dense_beir_evaluation(
     *,
     collection: str,
     qdrant_url: str,
-    model_name: str,
-    batch_size: int,
-    local_files_only: bool,
+    config: AppConfig,
     beir_dir: Path,
     split: str,
     k_values: list[int],
@@ -144,9 +148,7 @@ def run_dense_beir_evaluation(
     retriever = build_dense_retriever(
         collection=collection,
         qdrant_url=qdrant_url,
-        model_name=model_name,
-        batch_size=batch_size,
-        local_files_only=local_files_only,
+        config=config,
     )
     return run_beir_evaluation(
         evaluation_type="dense-beir",
@@ -160,6 +162,52 @@ def run_dense_beir_evaluation(
         metadata={
             "collection": collection,
             "qdrant_url": qdrant_url,
-            "model_name": model_name,
+            "query_provider": retriever.query_provider.name,
+        },
+    )
+
+
+def run_hybrid_beir_evaluation(
+    *,
+    index_path: Path,
+    collection: str,
+    qdrant_url: str,
+    config: AppConfig,
+    beir_dir: Path,
+    split: str,
+    k_values: list[int],
+    artifacts_dir: Path,
+    rank_constant: int,
+    candidate_multiplier: int,
+    save_rankings: bool = True,
+    save_failure_analysis: bool = True,
+) -> dict[str, Any]:
+    retriever = build_hybrid_retriever(
+        index_path=index_path,
+        collection=collection,
+        qdrant_url=qdrant_url,
+        config=config,
+        rank_constant=rank_constant,
+        candidate_multiplier=candidate_multiplier,
+    )
+    return run_beir_evaluation(
+        evaluation_type="hybrid-beir",
+        retriever_backend=CustomHybridBeirAdapter(retriever),
+        beir_dir=beir_dir,
+        split=split,
+        k_values=k_values,
+        artifacts_dir=artifacts_dir,
+        save_rankings=save_rankings,
+        save_failure_analysis=save_failure_analysis,
+        metadata={
+            "index_path": str(index_path),
+            "collection": collection,
+            "qdrant_url": qdrant_url,
+            "query_provider": retriever.dense_retriever.query_provider.name,
+            "fusion": {
+                "strategy": "rrf",
+                "rank_constant": rank_constant,
+                "candidate_multiplier": candidate_multiplier,
+            },
         },
     )

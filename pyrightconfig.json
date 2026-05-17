@@ -1,7 +1,0 @@
-{
-  "typeCheckingMode": "basic",
-  "reportMissingImports": false,
-  "reportMissingTypeStubs": false,
-  "reportUnknownVariableType": false,
-  "reportUnknownMemberType": false
-}

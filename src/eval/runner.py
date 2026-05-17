@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from src.eval.schemas import EvaluationExample, load_evaluation_examples
-from src.retrieval.dense import DenseRetriever
 from src.retrieval.sparse import get_serialized_claims, search_index
+
+if TYPE_CHECKING:
+    from src.retrieval.dense import DenseRetriever
+    from src.retrieval.hybrid import HybridRetriever
 
 
 SearchFn = Callable[[str, int], dict[str, Any]]
@@ -116,6 +119,32 @@ def evaluate_dense_retriever(
     payload["collection"] = retriever.collection
     payload["qdrant_url"] = retriever.qdrant_url
     payload["model_name"] = retriever.model_name
+    return payload
+
+
+def evaluate_hybrid_retriever(
+    retriever: HybridRetriever,
+    eval_path,
+    top_k: int,
+) -> dict[str, Any]:
+    examples = load_evaluation_examples(eval_path)
+    payload = evaluate_retriever(
+        examples=examples,
+        search_fn=retriever.search,
+        indexed_ids=retriever.get_indexed_ids(),
+        top_k=top_k,
+        evaluation_type="hybrid",
+    )
+    payload["eval_path"] = str(eval_path)
+    payload["backend"] = "hybrid-rrf"
+    payload["fusion"] = {
+        "strategy": "rrf",
+        "rank_constant": retriever.rank_constant,
+        "candidate_multiplier": retriever.candidate_multiplier,
+    }
+    payload["collection"] = retriever.dense_retriever.collection
+    payload["qdrant_url"] = retriever.dense_retriever.qdrant_url
+    payload["model_name"] = retriever.dense_retriever.model_name
     return payload
 
 
