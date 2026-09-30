@@ -3,7 +3,7 @@ paths:
   claims_dir: data/claims
   sparse_index_path: data/indexes/sparse_retrieval_v1.json
   eval_path: data/eval/sparse_retrieval_v1_queries.json
-  beir_dir: data/beir/claims_sparse_v1
+  beir_dir: data/beir/2026-05-17__claims-v1__bge-m3__eval-v1
   artifacts_dir: artifacts
 
 qdrant:
@@ -15,6 +15,28 @@ dense:
   queries_parquet_path: data/queries_embedded.parquet
   vector_distance: cosine
   batch_size: 256
+
+evidence:
+  source_parquet_path: data/canonical_evidence.parquet
+  paper_citations_path: data/paper_citations.jsonl
+  collection: canonical_evidence_bge_m3_v1
+  # URL no secreta; la credencial permanece exclusivamente en HF_TOKEN.
+  embedding_endpoint_url: https://uu4thtt7cfejuwst.us-east-1.aws.endpoints.huggingface.cloud
+  # HUGGINGFACE_INFERENCE evita depender de un endpoint dedicado para queries.
+  embedding_provider: HUGGINGFACE_INFERENCE
+  inference_provider: auto
+  token_env_var: HF_TOKEN
+  model_name: BAAI/bge-m3
+  expected_dimension: 1024
+  batch_size: 32
+  timeout_seconds: 60
+  vector_distance: cosine
+
+evidence_api:
+  host: 127.0.0.1
+  port: 8080
+  max_top_k: 50
+  token_env_var: RAG_API_TOKEN
 
 parquet_contract:
   id_column: claim_id
@@ -34,9 +56,19 @@ query_provider:
     device: cpu
     batch_size: 16
     normalize_embeddings: true
+    cpu_threads:
+    cpu_interop_threads:
   parquet:
     path: data/queries_embedded.parquet
     id_column: id
     text_column: text
     embedding_column: embedding
     metadata_column: ""
+
+telemetry:
+  enabled: false
+  service_name: victus-rag
+  project_name: victus-rag
+  otlp_endpoint: http://localhost:4317
+  dataset_name: claims-v1
+  max_documents: 10

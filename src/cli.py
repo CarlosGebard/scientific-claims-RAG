@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from src.config import (
@@ -24,6 +25,7 @@ from src.eval.runner import (
 )
 from src.env import load_dotenv
 from src.exporters.claims_csv import export_claims_csv
+from src.indexing.paper_citations import build_paper_citations, load_paper_citations, write_paper_citations
 from src.retrieval.sparse import build_sparse_index, load_index, print_search_results, search_index
 
 
@@ -43,6 +45,35 @@ INTERACTIVE_OPTIONS = [
     ("13", "Export Claims CSV", "Exporta claims a CSV con doi y claim_text", ["export", "claims-csv"]),
     ("0", "Exit", "Sale sin ejecutar nada", []),
 ]
+
+
+def add_telemetry_args(parser: argparse.ArgumentParser, app_config: AppConfig) -> None:
+    parser.add_argument(
+        "--telemetry",
+        action="store_true",
+        default=app_config.telemetry.enabled,
+        help="Envia trazas OTLP de auditoria RAG al collector configurado.",
+    )
+    parser.add_argument(
+        "--dataset-name",
+        default=app_config.telemetry.dataset_name,
+        help="Nombre de dataset registrado en dataset.name para telemetria.",
+    )
+
+
+def add_local_embedder_cpu_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--cpu-threads",
+        type=int,
+        default=None,
+        help="Limita hilos CPU del embedder local sentence-transformers.",
+    )
+    parser.add_argument(
+        "--cpu-interop-threads",
+        type=int,
+        default=None,
+        help="Limita hilos de interoperabilidad de PyTorch para el embedder local.",
+    )
 
 
 def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
@@ -123,6 +154,32 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
         help="Distancia vectorial de la coleccion Qdrant.",
     )
 
+    evidence_index_parser = index_subparsers.add_parser(
+        "canonical-evidence",
+        help="Embebe CanonicalEvidence e indexa incrementalmente en Qdrant.",
+    )
+    evidence_index_parser.add_argument("--parquet-path", type=Path, default=app_config.evidence.source_parquet_path)
+    evidence_index_parser.add_argument("--paper-citations-path", type=Path, default=app_config.evidence.paper_citations_path)
+    evidence_index_parser.add_argument("--collection", default=app_config.evidence.collection)
+    evidence_index_parser.add_argument("--qdrant-url", default=app_config.qdrant.url)
+    evidence_index_parser.add_argument("--embedding-endpoint-url", default=app_config.evidence.embedding_endpoint_url)
+    evidence_index_parser.add_argument(
+        "--embedding-provider",
+        choices=["endpoint", "huggingface-inference"],
+        default=app_config.evidence.embedding_provider.lower().replace("_", "-"),
+    )
+    evidence_index_parser.add_argument("--inference-provider", default=app_config.evidence.inference_provider)
+    evidence_index_parser.add_argument("--token-env-var", default=app_config.evidence.token_env_var)
+    evidence_index_parser.add_argument("--batch-size", type=int, default=app_config.evidence.batch_size)
+    evidence_index_parser.add_argument("--timeout-seconds", type=float, default=app_config.evidence.timeout_seconds)
+    evidence_index_parser.add_argument("--model-name", default=app_config.evidence.model_name)
+    evidence_index_parser.add_argument("--recreate", action="store_true")
+    evidence_index_parser.add_argument(
+        "--refresh-existing-payload",
+        action="store_true",
+        help="Actualiza el payload de IDs existentes sin volver a generar embeddings.",
+    )
+
     query_parser = subparsers.add_parser("query", help="Ejecuta consultas de retrieval.")
     query_subparsers = query_parser.add_subparsers(dest="query_mode", required=True)
 
@@ -152,6 +209,7 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
         action="store_true",
         help="Imprime la salida en JSON.",
     )
+    add_telemetry_args(sparse_query_parser, app_config)
 
     dense_query_parser = query_subparsers.add_parser(
         "dense",
@@ -183,6 +241,35 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
         action="store_true",
         help="Imprime la salida en JSON.",
     )
+    add_telemetry_args(dense_query_parser, app_config)
+    add_local_embedder_cpu_args(dense_query_parser)
+
+    evidence_query_parser = query_subparsers.add_parser(
+        "canonical-evidence",
+        help="Busca CanonicalEvidence en Qdrant usando el endpoint configurado.",
+    )
+    evidence_query_parser.add_argument("--query", required=True)
+    evidence_query_parser.add_argument("--collection", default=app_config.evidence.collection)
+    evidence_query_parser.add_argument("--qdrant-url", default=app_config.qdrant.url)
+    evidence_query_parser.add_argument("--embedding-endpoint-url", default=app_config.evidence.embedding_endpoint_url)
+    evidence_query_parser.add_argument(
+        "--embedding-provider",
+        choices=["endpoint", "huggingface-inference"],
+        default=app_config.evidence.embedding_provider.lower().replace("_", "-"),
+    )
+    evidence_query_parser.add_argument("--inference-provider", default=app_config.evidence.inference_provider)
+    evidence_query_parser.add_argument("--token-env-var", default=app_config.evidence.token_env_var)
+    evidence_query_parser.add_argument("--timeout-seconds", type=float, default=app_config.evidence.timeout_seconds)
+    evidence_query_parser.add_argument("--top-k", type=int, default=5)
+    evidence_query_parser.add_argument("--json", action="store_true")
+
+    serve_parser = subparsers.add_parser("serve", help="Inicia servicios HTTP de victus-rag.")
+    serve_subparsers = serve_parser.add_subparsers(dest="serve_mode", required=True)
+    evidence_serve_parser = serve_subparsers.add_parser(
+        "evidence", help="Expone POST /v1/evidence/search para victus-agent."
+    )
+    evidence_serve_parser.add_argument("--host", default=app_config.evidence_api.host)
+    evidence_serve_parser.add_argument("--port", type=int, default=app_config.evidence_api.port)
 
     hybrid_query_parser = query_subparsers.add_parser(
         "hybrid",
@@ -232,6 +319,8 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
         action="store_true",
         help="Imprime la salida en JSON.",
     )
+    add_telemetry_args(hybrid_query_parser, app_config)
+    add_local_embedder_cpu_args(hybrid_query_parser)
 
     eval_parser = subparsers.add_parser("eval", help="Corre evaluaciones offline.")
     eval_subparsers = eval_parser.add_subparsers(dest="eval_mode", required=True)
@@ -331,6 +420,23 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
         help="Multiplica top-k para ampliar el pool de candidatos antes de fusionar.",
     )
 
+    ragas_eval_parser = eval_subparsers.add_parser(
+        "ragas",
+        help="Evalua retrieval por IDs con Ragas y guarda un artefacto reproducible.",
+    )
+    ragas_eval_parser.add_argument("--retriever", choices=["sparse", "dense", "hybrid"], default="hybrid")
+    ragas_eval_parser.add_argument("--index-path", type=Path, default=app_config.paths.sparse_index_path)
+    ragas_eval_parser.add_argument("--eval-path", type=Path, default=app_config.paths.eval_path)
+    ragas_eval_parser.add_argument("--collection", default=app_config.qdrant.collection)
+    ragas_eval_parser.add_argument("--qdrant-url", default=app_config.qdrant.url)
+    ragas_eval_parser.add_argument("--top-k", type=int, default=5)
+    ragas_eval_parser.add_argument("--rank-constant", type=int, default=60)
+    ragas_eval_parser.add_argument("--candidate-multiplier", type=int, default=3)
+    ragas_eval_parser.add_argument(
+        "--artifacts-dir", type=Path, default=app_config.paths.artifacts_dir / "ragas"
+    )
+    add_telemetry_args(ragas_eval_parser, app_config)
+
     generate_beir_parser = eval_subparsers.add_parser(
         "generate-beir",
         help="Genera un benchmark BEIR sintetico desde claims Parquet y OpenAI.",
@@ -423,7 +529,7 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
     sparse_beir_eval_parser.add_argument(
         "--beir-dir",
         type=Path,
-        default=app_config.paths.beir_dir,
+        default=app_config.beir_generation.output_dir,
         help="Directorio del dataset exportado en formato BEIR.",
     )
     sparse_beir_eval_parser.add_argument(
@@ -462,7 +568,7 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
     dense_beir_eval_parser.add_argument(
         "--beir-dir",
         type=Path,
-        default=app_config.paths.beir_dir,
+        default=app_config.beir_generation.output_dir,
         help="Directorio del dataset exportado en formato BEIR.",
     )
     dense_beir_eval_parser.add_argument(
@@ -517,7 +623,7 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
     hybrid_beir_eval_parser.add_argument(
         "--beir-dir",
         type=Path,
-        default=app_config.paths.beir_dir,
+        default=app_config.beir_generation.output_dir,
         help="Directorio del dataset exportado en formato BEIR.",
     )
     hybrid_beir_eval_parser.add_argument(
@@ -584,6 +690,11 @@ def build_parser(config: AppConfig | None = None) -> argparse.ArgumentParser:
         default=app_config.paths.data_dir,
         help="Directorio raiz de datos del proyecto.",
     )
+    citations_parser = export_subparsers.add_parser("paper-citations", help="Construye citas legibles para CanonicalEvidence.")
+    citations_parser.add_argument("--canonical-evidence-path", type=Path, default=app_config.evidence.source_parquet_path)
+    citations_parser.add_argument("--paper-links-path", type=Path, required=True)
+    citations_parser.add_argument("--paper-metadata-path", type=Path, required=True)
+    citations_parser.add_argument("--output", type=Path, default=app_config.evidence.paper_citations_path)
     claims_csv_parser.add_argument(
         "--output",
         type=Path,
@@ -615,9 +726,57 @@ def command_index_qdrant(args: argparse.Namespace) -> None:
     print(json.dumps(payload, indent=2))
 
 
+def command_index_canonical_evidence(args: argparse.Namespace) -> None:
+    from src.indexing.canonical_evidence import (
+        index_canonical_evidence_to_qdrant,
+        refresh_canonical_evidence_payloads,
+    )
+    citations = load_paper_citations(args.paper_citations_path)
+
+    if args.refresh_existing_payload:
+        payload = refresh_canonical_evidence_payloads(
+            parquet_path=args.parquet_path,
+            collection=args.collection,
+            qdrant_url=args.qdrant_url,
+            batch_size=args.batch_size,
+            model_name=args.model_name,
+            citations=citations,
+        )
+        print(json.dumps(payload, indent=2))
+        return
+
+    payload = index_canonical_evidence_to_qdrant(
+        parquet_path=args.parquet_path,
+        collection=args.collection,
+        qdrant_url=args.qdrant_url,
+        embedding_client=build_evidence_embedding_client(args),
+        batch_size=args.batch_size,
+        vector_distance=args.app_config.evidence.vector_distance,
+        model_name=args.model_name,
+        expected_dimension=args.app_config.evidence.expected_dimension,
+        recreate=args.recreate,
+        citations=citations,
+    )
+    print(json.dumps(payload, indent=2))
+
+
 def command_query_sparse(args: argparse.Namespace) -> None:
+    from src.telemetry.otlp import build_retrieval_telemetry
+
     index_document = load_index(args.index_path)
-    payload = search_index(index_document=index_document, query=args.query, top_k=args.top_k)
+    telemetry = build_retrieval_telemetry(
+        replace(args.app_config.telemetry, dataset_name=args.dataset_name),
+        force_enabled=args.telemetry,
+    )
+    with telemetry.trace_retrieval(
+        query=args.query,
+        backend="sparse-bm25",
+        top_k=args.top_k,
+        pipeline_stage="retrieval.sparse",
+    ) as span:
+        payload = search_index(index_document=index_document, query=args.query, top_k=args.top_k)
+        telemetry.record_payload(span, payload)
+    telemetry.flush()
     if args.json:
         print(json.dumps(payload, indent=2))
         return
@@ -629,17 +788,72 @@ def command_query_dense(args: argparse.Namespace) -> None:
         build_dense_retriever,
         print_search_results as print_dense_results,
     )
+    from src.telemetry.otlp import build_retrieval_telemetry
 
+    app_config = app_config_with_local_cpu_overrides(args)
     retriever = build_dense_retriever(
         collection=args.collection,
         qdrant_url=args.qdrant_url,
-        config=args.app_config,
+        config=app_config,
     )
-    payload = retriever.search(query=args.query, top_k=args.top_k)
+    telemetry = build_retrieval_telemetry(
+        replace(app_config.telemetry, dataset_name=args.dataset_name),
+        force_enabled=args.telemetry,
+    )
+    with telemetry.trace_retrieval(
+        query=args.query,
+        backend="qdrant-dense",
+        top_k=args.top_k,
+        pipeline_stage="retrieval.dense",
+    ) as span:
+        payload = retriever.search(query=args.query, top_k=args.top_k)
+        telemetry.record_payload(span, payload)
+    telemetry.flush()
     if args.json:
         print(json.dumps(payload, indent=2))
         return
     print_dense_results(payload)
+
+
+def command_query_canonical_evidence(args: argparse.Namespace) -> None:
+    from src.retrieval.evidence import CanonicalEvidenceRetriever
+
+    payload = CanonicalEvidenceRetriever(
+        qdrant_url=args.qdrant_url,
+        collection=args.collection,
+        embedding_client=build_evidence_embedding_client(args),
+    ).search(args.query, args.top_k)
+    print(json.dumps(payload, indent=2))
+
+
+def command_serve_evidence(args: argparse.Namespace) -> None:
+    try:
+        import uvicorn
+    except ModuleNotFoundError as exc:
+        raise SystemExit("uvicorn es requerido para iniciar el servicio HTTP.") from exc
+    from src.api.app import create_app
+
+    uvicorn.run(create_app(args.app_config), host=args.host, port=args.port)
+
+
+def build_evidence_embedding_client(args: argparse.Namespace):
+    from src.indexing.canonical_evidence import (
+        HuggingFaceEmbeddingClient,
+        HuggingFaceInferenceEmbeddingClient,
+    )
+
+    if args.embedding_provider == "endpoint":
+        return HuggingFaceEmbeddingClient(
+            args.embedding_endpoint_url,
+            args.token_env_var,
+            args.timeout_seconds,
+        )
+    return HuggingFaceInferenceEmbeddingClient(
+        token_env_var=args.token_env_var,
+        model_name=args.model_name if hasattr(args, "model_name") else args.app_config.evidence.model_name,
+        provider=args.inference_provider,
+        timeout_seconds=args.timeout_seconds,
+    )
 
 
 def command_query_hybrid(args: argparse.Namespace) -> None:
@@ -647,16 +861,30 @@ def command_query_hybrid(args: argparse.Namespace) -> None:
         build_hybrid_retriever,
         print_search_results as print_hybrid_results,
     )
+    from src.telemetry.otlp import build_retrieval_telemetry
 
+    app_config = app_config_with_local_cpu_overrides(args)
     retriever = build_hybrid_retriever(
         index_path=args.index_path,
         collection=args.collection,
         qdrant_url=args.qdrant_url,
-        config=args.app_config,
+        config=app_config,
         rank_constant=args.rank_constant,
         candidate_multiplier=args.candidate_multiplier,
     )
-    payload = retriever.search(query=args.query, top_k=args.top_k)
+    telemetry = build_retrieval_telemetry(
+        replace(app_config.telemetry, dataset_name=args.dataset_name),
+        force_enabled=args.telemetry,
+    )
+    with telemetry.trace_retrieval(
+        query=args.query,
+        backend="hybrid-rrf",
+        top_k=args.top_k,
+        pipeline_stage="retrieval.hybrid",
+    ) as span:
+        payload = retriever.search(query=args.query, top_k=args.top_k)
+        telemetry.record_payload(span, payload)
+    telemetry.flush()
     if args.json:
         print(json.dumps(payload, indent=2))
         return
@@ -706,6 +934,56 @@ def command_eval_hybrid(args: argparse.Namespace) -> None:
         top_k=args.top_k,
     )
     print_evaluation_results(payload)
+
+
+def command_eval_ragas(args: argparse.Namespace) -> None:
+    from src.eval.ragas_runner import run_ragas_id_evaluation, write_ragas_artifact
+    from src.telemetry.otlp import build_retrieval_telemetry
+
+    if args.top_k <= 0:
+        raise SystemExit("--top-k debe ser mayor que cero.")
+    if args.retriever == "sparse":
+        index_document = load_index(args.index_path)
+        search_fn = lambda query, top_k: search_index(index_document, query, top_k)
+    elif args.retriever == "dense":
+        from src.retrieval.dense import build_dense_retriever
+
+        retriever = build_dense_retriever(
+            collection=args.collection,
+            qdrant_url=args.qdrant_url,
+            config=args.app_config,
+        )
+        search_fn = retriever.search
+    else:
+        from src.retrieval.hybrid import build_hybrid_retriever
+
+        retriever = build_hybrid_retriever(
+            index_path=args.index_path,
+            collection=args.collection,
+            qdrant_url=args.qdrant_url,
+            config=args.app_config,
+            rank_constant=args.rank_constant,
+            candidate_multiplier=args.candidate_multiplier,
+        )
+        search_fn = retriever.search
+
+    telemetry = build_retrieval_telemetry(
+        replace(args.app_config.telemetry, dataset_name=args.dataset_name), force_enabled=args.telemetry
+    )
+    with telemetry.trace_evaluation(
+        evaluation_type="ragas-id-retrieval", retriever=args.retriever, top_k=args.top_k
+    ) as span:
+        payload = run_ragas_id_evaluation(
+            eval_path=args.eval_path,
+            search_fn=search_fn,
+            top_k=args.top_k,
+            retriever=args.retriever,
+        )
+        telemetry.record_evaluation(span, payload)
+    telemetry.flush()
+    artifact_path = write_ragas_artifact(payload, args.artifacts_dir)
+    payload["artifact_path"] = str(artifact_path)
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
 
 
 def command_eval_generate_beir(args: argparse.Namespace) -> None:
@@ -790,6 +1068,39 @@ def command_export_claims_csv(args: argparse.Namespace) -> None:
     print(json.dumps(payload, indent=2))
 
 
+def command_export_paper_citations(args: argparse.Namespace) -> None:
+    citations = build_paper_citations(canonical_evidence_path=args.canonical_evidence_path, paper_links_path=args.paper_links_path, paper_metadata_path=args.paper_metadata_path)
+    print(json.dumps(write_paper_citations(citations, args.output), indent=2))
+
+
+def app_config_with_local_cpu_overrides(args: argparse.Namespace) -> AppConfig:
+    cpu_threads = getattr(args, "cpu_threads", None)
+    cpu_interop_threads = getattr(args, "cpu_interop_threads", None)
+    if cpu_threads is None and cpu_interop_threads is None:
+        return args.app_config
+    if cpu_threads is not None and cpu_threads <= 0:
+        raise SystemExit("--cpu-threads debe ser mayor que cero.")
+    if cpu_interop_threads is not None and cpu_interop_threads <= 0:
+        raise SystemExit("--cpu-interop-threads debe ser mayor que cero.")
+
+    local = args.app_config.query_provider.local
+    return replace(
+        args.app_config,
+        query_provider=replace(
+            args.app_config.query_provider,
+            local=replace(
+                local,
+                cpu_threads=cpu_threads if cpu_threads is not None else local.cpu_threads,
+                cpu_interop_threads=(
+                    cpu_interop_threads
+                    if cpu_interop_threads is not None
+                    else local.cpu_interop_threads
+                ),
+            ),
+        ),
+    )
+
+
 def dispatch(args: argparse.Namespace) -> None:
     if args.command == "index" and args.index_mode == "sparse":
         command_index_sparse(args)
@@ -797,14 +1108,25 @@ def dispatch(args: argparse.Namespace) -> None:
     if args.command == "index" and args.index_mode == "qdrant":
         command_index_qdrant(args)
         return
+
+    if args.command == "index" and args.index_mode == "canonical-evidence":
+        command_index_canonical_evidence(args)
+        return
     if args.command == "query" and args.query_mode == "sparse":
         command_query_sparse(args)
         return
     if args.command == "query" and args.query_mode == "dense":
         command_query_dense(args)
         return
+
+    if args.command == "query" and args.query_mode == "canonical-evidence":
+        command_query_canonical_evidence(args)
+        return
     if args.command == "query" and args.query_mode == "hybrid":
         command_query_hybrid(args)
+        return
+    if args.command == "serve" and args.serve_mode == "evidence":
+        command_serve_evidence(args)
         return
     if args.command == "eval" and args.eval_mode == "sparse":
         command_eval_sparse(args)
@@ -814,6 +1136,9 @@ def dispatch(args: argparse.Namespace) -> None:
         return
     if args.command == "eval" and args.eval_mode == "hybrid":
         command_eval_hybrid(args)
+        return
+    if args.command == "eval" and args.eval_mode == "ragas":
+        command_eval_ragas(args)
         return
     if args.command == "eval" and args.eval_mode == "generate-beir":
         command_eval_generate_beir(args)
@@ -829,6 +1154,9 @@ def dispatch(args: argparse.Namespace) -> None:
         return
     if args.command == "export" and args.export_mode == "claims-csv":
         command_export_claims_csv(args)
+        return
+    if args.command == "export" and args.export_mode == "paper-citations":
+        command_export_paper_citations(args)
         return
     raise SystemExit("Combinacion de comando no soportada.")
 

@@ -1,4 +1,15 @@
 services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    container_name: phoenix
+    ports:
+      - "6006:6006"
+      - "4317:4317"
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    volumes:
+      - phoenix_data:/mnt/data
+
   qdrant:
     image: qdrant/qdrant:latest
     container_name: qdrant
@@ -9,4 +20,5 @@ services:
       - qdrant_data:/qdrant/storage
 
 volumes:
+  phoenix_data:
   qdrant_data:

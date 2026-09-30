@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import Any
 
@@ -99,9 +100,15 @@ class LocalSentenceTransformersQueryProvider(QueryProvider):
     device: str = "cpu"
     batch_size: int = 16
     normalize_embeddings: bool = True
+    cpu_threads: int | None = None
+    cpu_interop_threads: int | None = None
     name: str = "local-sentence-transformers"
 
     def __post_init__(self) -> None:
+        configure_local_cpu_threads(
+            cpu_threads=self.cpu_threads,
+            cpu_interop_threads=self.cpu_interop_threads,
+        )
         try:
             from sentence_transformers import SentenceTransformer
         except Exception as exc:
@@ -112,6 +119,10 @@ class LocalSentenceTransformersQueryProvider(QueryProvider):
 
         try:
             self._model = SentenceTransformer(self.model_name, device=self.device)
+            configure_torch_threads(
+                cpu_threads=self.cpu_threads,
+                cpu_interop_threads=self.cpu_interop_threads,
+            )
         except Exception as exc:
             raise SystemExit(
                 "No se pudo cargar el modelo local de embeddings. "
@@ -159,6 +170,8 @@ def build_query_provider_from_config(
             device=provider.local.device,
             batch_size=provider.local.batch_size,
             normalize_embeddings=provider.local.normalize_embeddings,
+            cpu_threads=provider.local.cpu_threads,
+            cpu_interop_threads=provider.local.cpu_interop_threads,
         )
     if mode == "OFFLINE_PARQUET":
         query_contract = ParquetContractConfig(
@@ -175,6 +188,43 @@ def build_query_provider_from_config(
         "Modo de query_provider no soportado. "
         "Usa ONLINE_HTTP, LOCAL_SENTENCE_TRANSFORMERS u OFFLINE_PARQUET."
     )
+
+
+def configure_local_cpu_threads(
+    *,
+    cpu_threads: int | None,
+    cpu_interop_threads: int | None,
+) -> None:
+    if cpu_threads is not None:
+        value = str(cpu_threads)
+        for env_name in (
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "OPENBLAS_NUM_THREADS",
+            "NUMEXPR_NUM_THREADS",
+        ):
+            os.environ[env_name] = value
+    if cpu_interop_threads is not None:
+        os.environ["TORCH_NUM_INTEROP_THREADS"] = str(cpu_interop_threads)
+
+
+def configure_torch_threads(
+    *,
+    cpu_threads: int | None,
+    cpu_interop_threads: int | None,
+) -> None:
+    try:
+        import torch
+    except Exception:
+        return
+
+    if cpu_threads is not None:
+        torch.set_num_threads(cpu_threads)
+    if cpu_interop_threads is not None:
+        try:
+            torch.set_num_interop_threads(cpu_interop_threads)
+        except RuntimeError:
+            pass
 
 
 def _extract_embedding(data: Any) -> list[float]:

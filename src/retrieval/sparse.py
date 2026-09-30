@@ -89,6 +89,9 @@ def build_claim_metadata(item: dict[str, Any]) -> dict[str, Any]:
 def load_claim_documents(data_dir: Path) -> list[ClaimDocument]:
     claims_dir = data_dir / "claims"
     claim_paths = select_preferred_paths(sorted(claims_dir.glob("*.claims.json")))
+    if not claim_paths:
+        return load_claim_documents_from_parquet(data_dir / "claims_embedded.parquet")
+
     documents: list[ClaimDocument] = []
 
     for json_path in claim_paths:
@@ -117,6 +120,44 @@ def load_claim_documents(data_dir: Path) -> list[ClaimDocument]:
 
     if not documents:
         raise SystemExit(f"No se encontraron claims con claim_text en {claims_dir}")
+    return documents
+
+
+def load_claim_documents_from_parquet(parquet_path: Path) -> list[ClaimDocument]:
+    if not parquet_path.exists():
+        raise SystemExit(
+            "No se encontraron claims JSON ni Parquet para construir el indice sparse. "
+            f"Ruta esperada: {parquet_path}"
+        )
+    try:
+        import pyarrow.parquet as pq
+    except ModuleNotFoundError as exc:
+        raise SystemExit("pyarrow es requerido para leer claims desde Parquet.") from exc
+
+    table = pq.read_table(parquet_path, columns=["claim_id", "claim_text"])
+    documents: list[ClaimDocument] = []
+    for claim_index, row in enumerate(table.to_pylist()):
+        claim_id = row.get("claim_id")
+        claim_text = row.get("claim_text")
+        if not claim_id or not claim_text:
+            continue
+        documents.append(
+            ClaimDocument(
+                external_id=str(claim_id),
+                paper_id="parquet",
+                claim_index=claim_index,
+                source_path=str(parquet_path),
+                source_locator=f"{parquet_path.name}#{claim_index}",
+                claim_text=str(claim_text),
+                retrieval_text=str(claim_text),
+                support_section=None,
+                evidence_span=None,
+                metadata={},
+            )
+        )
+
+    if not documents:
+        raise SystemExit(f"No se encontraron claims validas en {parquet_path}")
     return documents
 
 

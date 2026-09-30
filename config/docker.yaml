@@ -1,0 +1,4 @@
+# Overrides for the root Compose network. Unspecified settings retain their
+# application defaults from src/config.py.
+qdrant:
+  url: http://victus-qdrant:6333

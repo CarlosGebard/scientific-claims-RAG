@@ -25,6 +25,36 @@ uv run victus-rag index qdrant --parquet-path data/claims_embedded.parquet
 uv run victus-rag query dense --query "mediterranean diet metabolic syndrome" --top-k 5
 ```
 
+## CanonicalEvidence ingestion
+
+Canonical evidence is indexed independently from claims. Configure the Hugging Face
+Inference Provider in `config/default.yaml` (or a deployment-specific config) and
+provide its token only through the environment:
+
+```bash
+export HF_TOKEN='<token-with-inference-access>'
+docker compose up -d qdrant
+uv run victus-rag index canonical-evidence
+uv run victus-rag query canonical-evidence --query 'What evidence links diet and body weight?'
+```
+
+`index canonical-evidence` is incremental: points with an existing
+`canonical_evidence_id` are skipped. Use `--recreate` only to deliberately rebuild
+the dedicated `canonical_evidence_bge_m3_v1` collection. The default provider is
+Hugging Face serverless inference; use `--embedding-provider endpoint` only when a
+dedicated endpoint is intentionally available.
+
+## Agent API
+
+Start the private evidence-search API with `HF_TOKEN` and `RAG_API_TOKEN` set:
+
+```bash
+uv run victus-rag serve evidence --host 127.0.0.1 --port 8080
+```
+
+It exposes `POST /v1/evidence/search` and requires `Authorization: Bearer
+<RAG_API_TOKEN>`. See [the API runbook](docs/runbooks/evidence-search-api.md).
+
 ## Validation
 
 ```bash
