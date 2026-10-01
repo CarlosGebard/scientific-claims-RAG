@@ -73,3 +73,9 @@ class EvidenceSearchResponse(BaseModel):
     request_id: str
     results: list[EvidenceSearchResult]
     metadata: SearchMetadata
+
+
+class EvidenceCorpusStats(BaseModel):
+    collection: str
+    evidence_count: int = Field(ge=0)
+    paper_count: int = Field(ge=0)

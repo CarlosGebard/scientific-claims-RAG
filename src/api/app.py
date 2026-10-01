@@ -14,6 +14,7 @@ from src.api.models import (
     EvidenceSearchRequest,
     EvidenceSearchResponse,
     EvidenceSearchResult,
+    EvidenceCorpusStats,
     RetrievedEvidence,
     SearchMetadata,
 )
@@ -153,6 +154,20 @@ def create_app(config: AppConfig | None = None) -> FastAPI:
                 took_ms=took_ms,
             ),
         )
+
+    @app.get(
+        "/v1/evidence/stats",
+        response_model=EvidenceCorpusStats,
+        dependencies=[Depends(require_bearer)],
+    )
+    async def evidence_stats() -> EvidenceCorpusStats:
+        try:
+            payload = await asyncio.to_thread(
+                app.state.retriever_factory().collection_stats,
+            )
+        except SystemExit as exc:
+            raise HTTPException(status_code=503, detail="Evidence index unavailable") from exc
+        return EvidenceCorpusStats.model_validate(payload)
 
     return app
 

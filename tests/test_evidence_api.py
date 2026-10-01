@@ -12,6 +12,13 @@ from src.telemetry.otlp import RetrievalTelemetry
 
 
 class FakeRetriever:
+    def collection_stats(self):
+        return {
+            "collection": "canonical_evidence_bge_m3_v1",
+            "evidence_count": 12,
+            "paper_count": 3,
+        }
+
     def search(self, query: str, top_k: int, filters: dict[str, list[str]] | None = None):
         return {
             "results": [
@@ -110,6 +117,22 @@ class EvidenceAPITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence["paper_title"], "Creatine and strength")
         self.assertEqual(evidence["intervention_or_exposure"], "creatine")
         self.assertEqual(body["metadata"]["retrieval_pipeline"], "dense_bge_m3_v1")
+
+    async def test_returns_live_corpus_counts(self) -> None:
+        response = await self.client.get(
+            "/v1/evidence/stats",
+            headers={"Authorization": "Bearer test-token"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "collection": "canonical_evidence_bge_m3_v1",
+                "evidence_count": 12,
+                "paper_count": 3,
+            },
+        )
 
     async def test_records_evidence_api_retrieval_trace(self) -> None:
         telemetry = FakeTelemetry()

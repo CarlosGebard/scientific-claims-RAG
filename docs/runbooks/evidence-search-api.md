@@ -38,6 +38,22 @@ Allowed filters are `organism`, `evidence_type`, and `assertion_type`. Filter fi
 are ANDed; multiple values in the same field are ORed. `top_k` defaults to 8 and is
 limited to 50.
 
+## Corpus statistics
+
+The authenticated statistics endpoint counts the live Qdrant collection. It returns
+the number of canonical evidence fragments and distinct `paper_id` values, so its
+values change after a successful indexing run without a configuration update:
+
+```bash
+curl --header "Authorization: Bearer $RAG_API_TOKEN" \
+  http://127.0.0.1:8080/v1/evidence/stats
+```
+
+The public landing reads these values through the web backend's
+`GET /api/evidence/stats` proxy. Configure the backend with
+`VICTUS_RAG_API_URL` and the existing `RAG_API_TOKEN`; never expose either value
+to the browser.
+
 ## Health checks
 
 ```bash

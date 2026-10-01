@@ -120,6 +120,40 @@ class CanonicalEvidenceRetriever:
             "results": results,
         }
 
+    def collection_stats(self) -> dict[str, int | str]:
+        paper_ids: set[str] = set()
+        offset = None
+        try:
+            evidence_count = self.client.count(
+                collection_name=self.collection,
+                exact=True,
+            ).count
+            while True:
+                points, offset = self.client.scroll(
+                    collection_name=self.collection,
+                    with_payload=["paper_id"],
+                    with_vectors=False,
+                    limit=256,
+                    offset=offset,
+                )
+                for point in points:
+                    paper_id = (point.payload or {}).get("paper_id")
+                    if isinstance(paper_id, str) and paper_id:
+                        paper_ids.add(paper_id)
+                if offset is None:
+                    break
+        except Exception as exc:
+            raise SystemExit(
+                "No se pudieron calcular las estadisticas de CanonicalEvidence. "
+                f"Collection={self.collection}, url={self.qdrant_url}. "
+                f"Error original: {exc.__class__.__name__}: {exc}"
+            ) from exc
+        return {
+            "collection": self.collection,
+            "evidence_count": int(evidence_count),
+            "paper_count": len(paper_ids),
+        }
+
 
 def build_qdrant_filter(filters: dict[str, list[str]] | None) -> models.Filter | None:
     if not filters:
