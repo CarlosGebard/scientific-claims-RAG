@@ -17,12 +17,24 @@ uv run victus-rag index sparse
 uv run victus-rag query sparse --query "mediterranean diet metabolic syndrome" --top-k 5
 ```
 
+Local dense retrieval with Sentence Transformers is optional:
+
+```bash
+uv sync --extra local-embeddings
+```
+
 Dense retrieval requires Qdrant and embedded claim vectors:
 
 ```bash
 docker compose up -d qdrant
 uv run victus-rag index qdrant --parquet-path data/claims_embedded.parquet
 uv run victus-rag query dense --query "mediterranean diet metabolic syndrome" --top-k 5
+```
+
+BEIR evaluation is optional:
+
+```bash
+uv sync --extra eval-beir
 ```
 
 ## CanonicalEvidence ingestion

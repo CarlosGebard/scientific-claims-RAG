@@ -1,3 +1,29 @@
+# Plan: reducir imagen productiva de victus-rag
+
+## Task classification
+
+Bugfix, CI/CD, infra, and dependency packaging.
+
+## Goal
+
+Evitar que la imagen productiva `victus-rag` arrastre Torch/CUDA/NVIDIA cuando
+sólo ejecuta `serve evidence` con Hugging Face Inference HTTP.
+
+## Scope
+
+- Mover dependencias pesadas de evaluación/local embeddings a extras opcionales.
+- Excluir artefactos locales del contexto Docker.
+- Mantener el runtime productivo con FastAPI, Qdrant, Hugging Face, telemetry y
+  clientes HTTP.
+
+## Validation
+
+- `uv lock`
+- `uv run python -m compileall src tests`
+- `uv run python -m unittest discover -s tests`
+
+---
+
 # Plan: evaluación Ragas y observabilidad Phoenix para retrieval
 
 ## Task classification

@@ -3506,7 +3506,6 @@ name = "victus-rag"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "beir" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "huggingface-hub" },
@@ -3518,19 +3517,24 @@ dependencies = [
     { name = "pyarrow" },
     { name = "pyyaml" },
     { name = "qdrant-client" },
-    { name = "sentence-transformers" },
     { name = "uvicorn" },
 ]
 
 [package.optional-dependencies]
+eval-beir = [
+    { name = "beir" },
+]
 eval-ragas = [
     { name = "langchain-community" },
     { name = "ragas" },
 ]
+local-embeddings = [
+    { name = "sentence-transformers" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "beir", specifier = ">=2.2.0" },
+    { name = "beir", marker = "extra == 'eval-beir'", specifier = ">=2.2.0" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "huggingface-hub", specifier = ">=1.15.0" },
@@ -3544,10 +3548,10 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0.0" },
     { name = "qdrant-client", specifier = ">=1.9.0" },
     { name = "ragas", marker = "extra == 'eval-ragas'", specifier = ">=0.3,<0.4" },
-    { name = "sentence-transformers", specifier = ">=3.0.0" },
+    { name = "sentence-transformers", marker = "extra == 'local-embeddings'", specifier = ">=3.0.0" },
     { name = "uvicorn", specifier = ">=0.30.0" },
 ]
-provides-extras = ["eval-ragas"]
+provides-extras = ["eval-beir", "eval-ragas", "local-embeddings"]
 
 [[package]]
 name = "websockets"
